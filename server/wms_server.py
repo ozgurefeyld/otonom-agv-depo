@@ -184,7 +184,7 @@ def mal_kabul_isle(client, payload):
             "hedef_kat": hedef_kat,
             "konum": hedef_konum,
             "durum": "ONAYLANDI",
-            "hiz_carpani": 0.5 if hedef_kat == "Z3" else 1.0  # Z3 güvenlik kuralı: %50 hız
+            "hiz_carpani": 0.7 if hedef_kat == "Z3" else (0.9 if hedef_kat == "Z2" else 1.0) 
         }
         client.publish("wms/karar", json.dumps(karar, ensure_ascii=False))
         print(f"[ONAY] {palet_id} ({kullanilacak_agirlik}g) -> Hedef: {hedef_konum} (Hız: %{int(karar['hiz_carpani'] * 100)})")
