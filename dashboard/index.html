@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Otonom AGV & Dikey Depo Dijital İkiz</title>
+  <title>Çizgi Kılavuzlu AGV & Dikey Depo Dijital İkizi</title>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
     :root {
@@ -15,498 +15,512 @@
       --muted: #94a3b8;
       --green: #00b159;
       --red: #ff2b2b;
-      --yellow: #ffdf4d;
-      --orange: #ff8c42;
-      --cyan: #00b8e6;
       --blue: #3b82f6;
       --amber: #f59e0b;
+      --cyan: #00b8e6;
     }
 
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 12px; }
 
-    /* Üst Başlık */
     header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
-      padding: 12px 18px; margin-bottom: 14px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 16px; margin-bottom: 12px;
     }
-    .title-wrap h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.2px; }
-    .title-wrap small { color: var(--muted); font-size: 0.8rem; }
+    header h1 { margin: 0; font-size: 1.1rem; }
+    header small { color: var(--muted); font-size: 0.78rem; }
 
-    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
     .badge {
-      padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
-      border: 1px solid var(--amber); background: rgba(245, 158, 11, 0.15); color: var(--amber);
+      padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+      background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid #ef4444;
     }
-    .badge.mqtt-ok {
-      border-color: #22c55e; background: rgba(34, 197, 94, 0.15); color: #22c55e;
+    .badge.online {
+      background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid #22c55e;
     }
 
-    /* Ana Düzen */
     .main-grid {
-      display: grid; grid-template-columns: 1.45fr 1fr; gap: 14px; align-items: start;
-    }
-    .card {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
-    }
-    .card-header {
-      display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
-    }
-    .card-header h2 {
-      margin: 0; font-size: 0.92rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px;
+      display: grid; grid-template-columns: 1.6fr 1fr; gap: 12px; align-items: start;
     }
 
-    /* Görsel Sahne (Saha Krokisi + Sağdaki 3 Katlı Raf Kesiti) */
-    .twin-stage {
-      background: #f8fafc;
-      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
-      background-size: 14px 14px;
-      border-radius: 10px;
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+    }
+    .card-top {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
+    }
+    .card-top h2 {
+      margin: 0; font-size: 0.86rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;
+    }
+
+    .stage-box {
+      background-color: #ffffff;
+      background-image: radial-gradient(#cbd5e1 1.15px, transparent 1.15px);
+      background-size: 12px 12px;
+      border-radius: 8px;
       border: 2px solid var(--border);
-      padding: 10px;
-      position: relative;
+      padding: 8px;
       overflow: hidden;
     }
-    .twin-stage svg {
-      width: 100%; height: auto; display: block; user-select: none;
-    }
-    .bg-ref-img {
-      position: absolute; inset: 10px; width: calc(100% - 20px); height: calc(100% - 20px);
-      object-fit: contain; opacity: 0.25; pointer-events: none; display: none;
-    }
-    .bg-ref-img.visible { display: block; }
+    .stage-box svg { width: 100%; height: auto; display: block; user-select: none; }
 
-    /* Telemetri Kartları */
-    .telemetry-grid {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px;
+    .telemetry {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px;
     }
-    .tele-item {
-      background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px;
+    .tele-card {
+      background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
     }
-    .tele-item span { display: block; font-size: 0.72rem; color: var(--muted); }
-    .tele-item strong { display: block; font-size: 0.95rem; margin-top: 3px; }
+    .tele-card span { display: block; font-size: 0.7rem; color: var(--muted); }
+    .tele-card strong { display: block; font-size: 0.9rem; margin-top: 2px; }
 
-    /* Kontrol Elemanları */
-    .control-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-    select, input, button {
-      padding: 8px 11px; border-radius: 7px; border: 1px solid var(--border);
-      background: var(--panel-alt); color: var(--text); font-size: 0.84rem;
+    .btn-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
     }
-    select { flex: 1; min-width: 180px; }
-    input { width: 110px; }
     button {
-      background: var(--blue); border: none; font-weight: 600; cursor: pointer; transition: 0.15s;
+      padding: 10px 12px; border-radius: 7px; border: none; font-size: 0.84rem;
+      font-weight: 700; cursor: pointer; transition: 0.15s; color: #fff; background: var(--blue);
     }
-    button:hover { filter: brightness(1.1); }
+    button:hover { filter: brightness(1.12); }
+    button.btn-auto { background: #0d9488; }
+    button.btn-auto.active { background: #16a34a; box-shadow: 0 0 12px rgba(22, 163, 74, 0.45); }
+    button.btn-danger { background: var(--red); }
     button.btn-warn { background: var(--amber); color: #090d16; }
-    button.btn-danger { background: var(--red); color: #fff; }
-    button.btn-ghost { background: var(--panel-alt); border: 1px solid var(--border); color: var(--text); }
 
-    /* 24 Gözlü Özet Tablosu */
-    .matrix-table {
-      width: 100%; border-collapse: collapse; text-align: center; font-size: 0.78rem; margin-top: 8px;
+    .rules-bar {
+      background: var(--panel-alt); border: 1px solid var(--border); border-radius: 7px;
+      padding: 8px 10px; font-size: 0.76rem; color: var(--muted); margin-bottom: 10px;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
     }
-    .matrix-table th, .matrix-table td {
-      border: 1px solid var(--border); padding: 6px 3px;
-    }
-    .matrix-table th { background: var(--panel-alt); color: var(--muted); }
-    .cell-tag {
-      display: block; padding: 3px 2px; border-radius: 4px; font-weight: 700; cursor: pointer;
-    }
-    .cell-empty { color: #64748b; }
-    .cell-full { background: rgba(0, 177, 89, 0.22); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.4); }
-    .cell-selected { outline: 2px solid var(--cyan); }
+    .rules-bar b { color: var(--text); }
 
-    /* Canlı Log */
     .log-box {
-      height: 195px; overflow-y: auto; background: #070b14; border: 1px solid var(--border);
-      border-radius: 8px; padding: 9px; font-family: Consolas, 'Courier New', monospace; font-size: 0.78rem;
+      height: 295px; overflow-y: auto; background: #070b14; border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px; font-family: Consolas, monospace; font-size: 0.78rem;
     }
-    .log-entry { padding: 4px 0; border-bottom: 1px solid #162036; line-height: 1.35; }
-    .log-time { color: #64748b; margin-right: 6px; }
-    .log-tag { font-weight: 700; margin-right: 6px; }
-    .tag-onay { color: #4ade80; }
-    .tag-karantina { color: #f87171; }
-    .tag-mqtt { color: #38bdf8; }
-    .tag-alarm { color: #fbbf24; }
+    .log-row { padding: 4px 0; border-bottom: 1px solid #162036; line-height: 1.35; }
+    .l-time { color: #64748b; margin-right: 6px; }
+    .l-ok { color: #4ade80; font-weight: 700; margin-right: 6px; }
+    .l-kar { color: #f87171; font-weight: 700; margin-right: 6px; }
+    .l-alm { color: #fbbf24; font-weight: 700; margin-right: 6px; }
+    .l-sys { color: #38bdf8; font-weight: 700; margin-right: 6px; }
 
-    /* SVG İnteraktif Öğeler */
-    .rack-rect { cursor: pointer; transition: 0.15s; }
-    .rack-rect:hover { stroke: #0f172a; stroke-width: 2.5px; }
-    .rack-rect.selected-rack { stroke: #0f172a; stroke-width: 3px; }
-
-    @media (max-width: 1024px) {
+    @media (max-width: 980px) {
       .main-grid { grid-template-columns: 1fr; }
-      .telemetry-grid { grid-template-columns: repeat(2, 1fr); }
+      .telemetry { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
 <body>
 
   <header>
-    <div class="title-wrap">
+    <div>
       <h1>Endüstriyel Depo Çizgi Kılavuzlu AGV & CPS Dijital İkizi</h1>
-      <small>Tartı + RFID (UID) Mal Kabul • Ağırlık Bazlı Z1/Z2/Z3 Kat Yönetimi • Mosquitto MQTT (ws://127.0.0.1:9001)</small>
+      <small>Mosquitto WebSocket (9001) • Python WMS • SQLite (depo.db) Canlı Bağlantılı</small>
     </div>
-    <div class="header-actions">
-      <button class="btn-ghost" onclick="toggleRefImage()">Orijinal Resmi Göster/Gizle</button>
-      <div id="connBadge" class="badge">Dahili Simülasyon Modu</div>
-    </div>
+    <div class="badge" id="modeBadge">MQTT BAĞLANIYOR...</div>
   </header>
 
   <div class="main-grid">
-    <!-- SOL KOLON: GÖRSELDEKİ SAHA KROKİSİ + DİKEY 3 KATLI RAF KESİTİ -->
     <div class="card">
-      <div class="card-header">
-        <h2>Saha Krokisi & Dikey Raf Görünümü</h2>
-        <span style="font-size: 0.78rem; color: var(--muted);">İncelemek için turuncu raf bloklarına tıklayın</span>
+      <div class="card-top">
+        <h2>Saha Krokisi ve Dikey Raf Kesiti</h2>
+        <span style="font-size: 0.76rem; color: var(--muted);">Detay için Z1–Z2–Z3 raflarına tıklayın</span>
       </div>
 
-      <div class="twin-stage">
-        <!-- Kullanıcı aynı klasöre resmi koyarsa opsiyonel arka plan olarak açılabilir -->
-        <img id="refImg" class="bg-ref-img" src="Ekran görüntüsü 2026-12-16 132520.png" alt="Saha Referans Görseli" />
-
-        <svg id="warehouseSvg" viewBox="0 0 960 490" xmlns="http://www.w3.org/2000/svg">
-          <!-- SOL BÖLÜM: SAHA KROKİSİ (x: 20..620) -->
-          <!-- Üst Gri Şerit -->
-          <rect x="20" y="75" width="600" height="100" fill="#cbd5e1" />
-          <!-- Yeşil MAL KABUL -->
+      <div class="stage-box">
+        <svg id="simSvg" viewBox="0 0 960 490" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="75" width="600" height="100" fill="#cbd2dc" />
           <rect x="180" y="75" width="145" height="100" fill="#00b159" />
           <text x="252.5" y="130" text-anchor="middle" fill="#0f172a" font-size="14" font-weight="700">MAL KABUL</text>
-          <!-- Kırmızı KARANTİNA -->
           <rect x="325" y="75" width="145" height="100" fill="#ff2b2b" />
           <text x="397.5" y="130" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="700">KARANTİNA</text>
 
-          <!-- Alt Sarı Zemin -->
           <rect x="20" y="175" width="600" height="275" fill="#ffdf4d" />
 
-          <!-- Ana Transit Siyah Çizgi ve 4 Dikey Hat -->
-          <g stroke="#000000" stroke-width="3" fill="none">
-            <!-- Yatay ana transit hat -->
+          <g stroke="#000000" stroke-width="3.2" fill="none">
             <line x1="95" y1="192" x2="570" y2="192" />
-            <!-- 1. Dikey Hat (A3 - A4) -->
             <line x1="95" y1="192" x2="95" y2="412" />
-            <!-- 2. Dikey Hat (A1 - A5 - A6) -->
             <line x1="252" y1="192" x2="252" y2="412" />
-            <!-- 3. Dikey Hat (A2 - A7 - A8) -->
             <line x1="412" y1="192" x2="412" y2="412" />
-            <!-- 4. Dikey Hat (A9 - A10) -->
             <line x1="570" y1="192" x2="570" y2="412" />
           </g>
 
-          <!-- Sol Grup 2x2 Turuncu Raf Blokları (A3, A5, A4, A6) -->
-          <g id="leftRacks">
-            <rect id="box-A3" class="rack-rect" x="118" y="312" width="52" height="58" fill="#ff8c42" onclick="selectStation('A3')" />
-            <text x="144" y="345" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700" pointer-events="none">A3</text>
+          <g id="rackBoxes"></g>
 
-            <rect id="box-A5" class="rack-rect selected-rack" x="178" y="312" width="52" height="58" fill="#ff8c42" onclick="selectStation('A5')" />
-            <text x="204" y="345" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700" pointer-events="none">A5</text>
-
-            <rect id="box-A4" class="rack-rect" x="118" y="382" width="52" height="58" fill="#ff8c42" onclick="selectStation('A4')" />
-            <text x="144" y="415" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700" pointer-events="none">A4</text>
-
-            <rect id="box-A6" class="rack-rect" x="178" y="382" width="52" height="58" fill="#ff8c42" onclick="selectStation('A6')" />
-            <text x="204" y="415" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700" pointer-events="none">A6</text>
-          </g>
-
-          <!-- Sağ Grup 2x2 Turuncu Raf Blokları (A7, A9, A8, A10) -->
-          <g id="rightRacks">
-            <rect id="box-A7" class="rack-rect" x="435" y="312" width="52" height="58" fill="#ff8c42" onclick="selectStation('A7')" />
-            <text x="461" y="345" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700" pointer-events="none">A7</text>
-
-            <rect id="box-A9" class="rack-rect" x="495" y="312" width="52" height="58" fill="#ff8c42" onclick="selectStation('A9')" />
-            <text x="521" y="345" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700" pointer-events="none">A9</text>
-
-            <rect id="box-A8" class="rack-rect" x="435" y="382" width="52" height="58" fill="#ff8c42" onclick="selectStation('A8')" />
-            <text x="461" y="415" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700" pointer-events="none">A8</text>
-
-            <rect id="box-A10" class="rack-rect" x="495" y="382" width="52" height="58" fill="#ff8c42" onclick="selectStation('A10')" />
-            <text x="521" y="415" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700" pointer-events="none">A10</text>
-          </g>
-
-          <!-- Turkuaz RFID Durak Noktaları -->
-          <g fill="#00b8e6" font-size="10" font-weight="700" text-anchor="middle">
-            <!-- A1 & A2 -->
+          <g fill="#00b8e6" font-size="10" font-weight="800" text-anchor="middle">
             <circle cx="252" cy="192" r="14" />
-            <text x="252" y="196" fill="#0f172a">A1</text>
+            <text x="252" y="168" fill="#0f172a" font-size="11">A1</text>
 
             <circle cx="412" cy="192" r="14" />
-            <text x="412" y="196" fill="#0f172a">A2</text>
+            <text x="412" y="168" fill="#ffffff" font-size="11">A2</text>
 
-            <!-- Hat 1: A3, A4 -->
-            <circle cx="95" cy="342" r="13" onclick="selectStation('A3')" style="cursor:pointer" />
-            <text x="95" y="346" fill="#0f172a" pointer-events="none">A3</text>
-            <circle cx="95" cy="412" r="13" onclick="selectStation('A4')" style="cursor:pointer" />
-            <text x="95" y="416" fill="#0f172a" pointer-events="none">A4</text>
+            <circle cx="95" cy="342" r="13" onclick="selectRack('A3')" style="cursor:pointer" />
+            <text x="74" y="346" fill="#0f172a">A3</text>
+            <circle cx="95" cy="412" r="13" onclick="selectRack('A4')" style="cursor:pointer" />
+            <text x="74" y="416" fill="#0f172a">A4</text>
 
-            <!-- Hat 2: A5, A6 -->
-            <circle cx="252" cy="342" r="13" onclick="selectStation('A5')" style="cursor:pointer" />
-            <text x="252" y="346" fill="#0f172a" pointer-events="none">A5</text>
-            <circle cx="252" cy="412" r="13" onclick="selectStation('A6')" style="cursor:pointer" />
-            <text x="252" y="416" fill="#0f172a" pointer-events="none">A6</text>
+            <circle cx="252" cy="342" r="13" onclick="selectRack('A5')" style="cursor:pointer" />
+            <text x="274" y="346" fill="#0f172a">A5</text>
+            <circle cx="252" cy="412" r="13" onclick="selectRack('A6')" style="cursor:pointer" />
+            <text x="274" y="416" fill="#0f172a">A6</text>
 
-            <!-- Hat 3: A7, A8 -->
-            <circle cx="412" cy="342" r="13" onclick="selectStation('A7')" style="cursor:pointer" />
-            <text x="412" y="346" fill="#0f172a" pointer-events="none">A7</text>
-            <circle cx="412" cy="412" r="13" onclick="selectStation('A8')" style="cursor:pointer" />
-            <text x="412" y="416" fill="#0f172a" pointer-events="none">A8</text>
+            <circle cx="412" cy="342" r="13" onclick="selectRack('A7')" style="cursor:pointer" />
+            <text x="390" y="346" fill="#0f172a">A7</text>
+            <circle cx="412" cy="412" r="13" onclick="selectRack('A8')" style="cursor:pointer" />
+            <text x="390" y="416" fill="#0f172a">A8</text>
 
-            <!-- Hat 4: A9, A10 -->
-            <circle cx="570" cy="342" r="13" onclick="selectStation('A9')" style="cursor:pointer" />
-            <text x="570" y="346" fill="#0f172a" pointer-events="none">A9</text>
-            <circle cx="570" cy="412" r="13" onclick="selectStation('A10')" style="cursor:pointer" />
-            <text x="570" y="416" fill="#0f172a" pointer-events="none">A10</text>
+            <circle cx="570" cy="342" r="13" onclick="selectRack('A9')" style="cursor:pointer" />
+            <text x="593" y="346" fill="#0f172a">A9</text>
+            <circle cx="570" cy="412" r="13" onclick="selectRack('A10')" style="cursor:pointer" />
+            <text x="593" y="416" fill="#0f172a">A10</text>
           </g>
 
-          <!-- Engel İşareti (Aktif olduğunda belirir) -->
-          <g id="obstacleMarker" visibility="hidden">
-            <rect x="315" y="180" width="34" height="24" rx="4" fill="#ff2b2b" stroke="#000" stroke-width="2" />
+          <g id="obstacleSign" visibility="hidden">
+            <rect x="312" y="180" width="40" height="24" rx="4" fill="#ff2b2b" stroke="#000" stroke-width="2" />
             <text x="332" y="196" text-anchor="middle" fill="#fff" font-size="10" font-weight="800">ENGEL</text>
           </g>
 
-          <!-- Hareketli AGV Forklift (Başlangıçta ortada görseldeki gibi siyah dikdörtgen formunda) -->
-          <g id="agvSprite" transform="translate(332, 290)">
-            <!-- Çatal uçları -->
-            <rect x="-11" y="-32" width="5" height="14" rx="1" fill="#475569" />
-            <rect x="6" y="-32" width="5" height="14" rx="1" fill="#475569" />
-            <!-- Ana siyah AGV gövdesi -->
-            <rect x="-16" y="-22" width="32" height="44" rx="6" fill="#000000" stroke="#38bdf8" stroke-width="2" />
-            <!-- Üzerindeki aktif palet göstergesi -->
-            <rect id="agvCargoBox" x="-11" y="-30" width="22" height="14" rx="2" fill="#f59e0b" visibility="hidden" />
-            <text id="agvCargoLabel" x="0" y="-20" text-anchor="middle" fill="#000" font-size="8" font-weight="800" visibility="hidden">P001</text>
-            <text x="0" y="6" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="700">AGV</text>
+          <g id="agvUnit" transform="translate(252, 192) rotate(0)">
+            <g id="agvForkGroup" transform="translate(0, 0)">
+              <rect x="-10" y="-32" width="4" height="15" rx="1" fill="#334155" />
+              <rect x="6" y="-32" width="4" height="15" rx="1" fill="#334155" />
+              <rect id="agvPalletBox" x="-11" y="-31" width="22" height="13" rx="2" fill="#f59e0b" stroke="#000" stroke-width="1" visibility="hidden" />
+              <text id="agvPalletTxt" x="0" y="-22" text-anchor="middle" fill="#000" font-size="7.5" font-weight="800" visibility="hidden">P001</text>
+            </g>
+            <rect x="-14" y="-18" width="28" height="36" rx="6" fill="#090d16" stroke="#38bdf8" stroke-width="1.8" />
+            <polygon points="0,-13 -5,-6 5,-6" fill="#38bdf8" />
           </g>
 
-          <!-- SAĞ BÖLÜM: 3 KATLI DİKEY RAF KESİTİ (Görselin sağ tarafı) -->
-          <g id="rackCrossSection" transform="translate(680, 20)">
-            <!-- Sol ve Sağ Kalın Siyah Dikmeler -->
+          <g transform="translate(680, 20)">
             <rect x="20" y="15" width="22" height="370" fill="#000000" />
             <rect x="225" y="15" width="22" height="370" fill="#000000" />
 
-            <!-- Z3 Üst Kat (Turuncu Raf) -->
             <rect x="42" y="100" width="183" height="24" fill="#ff8c42" />
-            <text x="8" y="116" fill="#0f172a" font-size="13" font-weight="800">Z3</text>
-            <g id="slotView-Z3"></g>
+            <text x="6" y="116" fill="#0f172a" font-size="13" font-weight="800">Z3</text>
+            <g id="shelf-Z3"></g>
 
-            <!-- Z2 Orta Kat (Turuncu Raf) -->
             <rect x="42" y="230" width="183" height="24" fill="#ff8c42" />
-            <text x="8" y="246" fill="#0f172a" font-size="13" font-weight="800">Z2</text>
-            <g id="slotView-Z2"></g>
+            <text x="6" y="246" fill="#0f172a" font-size="13" font-weight="800">Z2</text>
+            <g id="shelf-Z2"></g>
 
-            <!-- Z1 Alt Kat (Turuncu Raf) -->
             <rect x="42" y="361" width="183" height="24" fill="#ff8c42" />
-            <text x="8" y="377" fill="#0f172a" font-size="13" font-weight="800">Z1</text>
-            <g id="slotView-Z1"></g>
+            <text x="6" y="377" fill="#0f172a" font-size="13" font-weight="800">Z1</text>
+            <g id="shelf-Z1"></g>
 
-            <!-- En Alttaki Turkuaz Oval Durak Göstergesi -->
+            <g id="elevatorLift" transform="translate(0, 353)" visibility="hidden">
+              <rect x="48" y="0" width="171" height="8" rx="2" fill="#0284c7" />
+              <rect id="liftCargo" x="74" y="-44" width="118" height="44" rx="5" fill="#f59e0b" stroke="#0f172a" stroke-width="2" />
+              <text id="liftCargoText" x="133" y="-18" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="800">P001</text>
+            </g>
+
             <ellipse cx="133.5" cy="430" rx="76" ry="23" fill="#00b8e6" />
-            <text id="crossSectionStationTitle" x="133.5" y="435" text-anchor="middle" fill="#0f172a" font-size="14" font-weight="800">DURAK: A5</text>
+            <text id="ovalStationText" x="133.5" y="435" text-anchor="middle" fill="#0f172a" font-size="14" font-weight="800">DURAK: A5</text>
           </g>
         </svg>
       </div>
 
-      <!-- Alt Telemetri Barı -->
-      <div class="telemetry-grid">
-        <div class="tele-item">
+      <div class="telemetry">
+        <div class="tele-card">
           <span>AGV Durumu</span>
-          <strong id="telState" style="color: var(--cyan);">BEKLEMEDE (ORTA)</strong>
+          <strong id="tState" style="color: #38bdf8;">A1 NOKTASINDA HAZIR</strong>
         </div>
-        <div class="tele-item">
-          <span>Son Tartı / RFID</span>
-          <strong id="telScale">—</strong>
+        <div class="tele-card">
+          <span>Tartı & RFID Okuma</span>
+          <strong id="tScale">—</strong>
         </div>
-        <div class="tele-item">
-          <span>Hız Çarpanı</span>
-          <strong id="telSpeed" style="color: #4ade80;">%100</strong>
+        <div class="tele-card">
+          <span>Hız Kademesi</span>
+          <strong id="tSpeed" style="color: #4ade80;">%100</strong>
         </div>
-        <div class="tele-item">
-          <span>Ultrasonik Güvenlik</span>
-          <strong id="telSafety" style="color: #4ade80;">YOL AÇIK</strong>
+        <div class="tele-card">
+          <span>Depo Doluluğu (SQL)</span>
+          <strong id="tOcc">0 / 24 Dolu</strong>
         </div>
       </div>
     </div>
 
-    <!-- SAĞ KOLON: KONTROL PANELİ, 24 GÖZ MATRİSİ VE MQTT LOG -->
-    <div style="display: flex; flex-direction: column; gap: 14px;">
-      <!-- Mal Kabul ve Sensör Kontrolü -->
-      <div class="card">
-        <div class="card-header">
-          <h2>Tartı & RFID Mal Kabul Testi (A1)</h2>
-        </div>
-
-        <div class="control-row">
-          <select id="presetSelect" onchange="applyPreset()">
-            <option value="04A27B1C,500">P001 • 500g (Orta → Z2, Hız %90)</option>
-            <option value="19F83D2A,1000">P002 • 1000g (Ağır → Z1, Hız %100)</option>
-            <option value="88C14E90,100">P003 • 100g (Hafif → Z3, Hız %70)</option>
-            <option value="04B11C22,920">P004 • 920g (Ağır → Z1, Hız %100)</option>
-            <option value="04C33D44,450">P005 • 450g (Orta → Z2, Hız %90)</option>
-            <option value="04D55E66,180">P006 • 180g (Hafif → Z3, Hız %70)</option>
-            <option value=",480">Etiketsiz Palet (RFID Yok → Karantina A2)</option>
-            <option value="DEADBEEF,450">Kayıtsız RFID (→ Karantina A2)</option>
-            <option value="04A27B1C,900">P001 Ağırlık Sapması 900g (→ Karantina A2)</option>
-          </select>
-        </div>
-
-        <div class="control-row">
-          <input type="text" id="uidInput" value="04A27B1C" placeholder="RFID UID" />
-          <input type="number" id="weightInput" value="500" placeholder="Ağırlık (g)" />
-          <button onclick="triggerMalKabul()">Tartıya Palet Koy</button>
-        </div>
-
-        <div class="control-row" style="margin-bottom: 0;">
-          <button id="obsBtn" class="btn-danger" onclick="toggleObstacle()">Engel Simüle Et</button>
-          <button class="btn-warn" onclick="resetSystem()">Depoyu Sıfırla</button>
-        </div>
+    <div class="card">
+      <div class="card-top">
+        <h2>WMS & Saha Kontrol Paneli</h2>
       </div>
 
-      <!-- 24 Gözlü Stok Matrisi -->
-      <div class="card">
-        <div class="card-header">
-          <h2>24 Gözlü Dikey Stok Matrisi (A3–A10)</h2>
-          <span id="occupancyCount" style="font-size: 0.78rem; color: var(--cyan); font-weight: 700;">0 / 24 Dolu</span>
-        </div>
-        <table class="matrix-table">
-          <thead>
-            <tr>
-              <th>Kat</th>
-              <th>A3</th><th>A4</th><th>A5</th><th>A6</th>
-              <th>A7</th><th>A8</th><th>A9</th><th>A10</th>
-            </tr>
-          </thead>
-          <tbody id="matrixBody"></tbody>
-        </table>
+      <div class="btn-grid">
+        <button onclick="dispatchRandomPallet()">Rastgele Mal Ver (WMS'e Sor)</button>
+        <button id="autoBtn" class="btn-auto" onclick="toggleAutoFlow()">Otomatik Akış: KAPALI</button>
+        <button id="obsBtn" class="btn-danger" onclick="toggleObstacle()">Engel Simüle Et</button>
+        <button class="btn-warn" onclick="resetWarehouse()">Depoyu & SQL'i Sıfırla</button>
       </div>
 
-      <!-- Canlı Karar & MQTT Akışı -->
-      <div class="card">
-        <div class="card-header">
-          <h2>WMS Karar & MQTT Mesaj Trafiği</h2>
-        </div>
-        <div id="logBox" class="log-box"></div>
+      <div class="rules-bar">
+        <span><b>Z1 (≥800g):</b> %100 Hız</span>
+        <span><b>Z2 (301–799g):</b> %90 Hız</span>
+        <span><b>Z3 (≤300g):</b> %70 Hız</span>
+        <span><b>Karar:</b> Python WMS + SQLite</span>
       </div>
+
+      <div class="card-top">
+        <h2>Canlı WMS ve MQTT Günlüğü</h2>
+      </div>
+      <div id="logBox" class="log-box"></div>
     </div>
   </div>
 
   <script>
-    // 1. VERİTABANI ÖN KAYITLARI (db_kurulum.py ve wms_sunucu.py ile birebir aynı)
-    const INITIAL_STOCK = {
-      "04A27B1C": { palet_id: "P001", kayitli_agirlik: 500, durum: "BEKLIYOR", konum: null },
-      "19F83D2A": { palet_id: "P002", kayitli_agirlik: 1000, durum: "BEKLIYOR", konum: null },
-      "88C14E90": { palet_id: "P003", kayitli_agirlik: 100, durum: "BEKLIYOR", konum: null },
-      "04B11C22": { palet_id: "P004", kayitli_agirlik: 920, durum: "BEKLIYOR", konum: null },
-      "04C33D44": { palet_id: "P005", kayitli_agirlik: 450, durum: "BEKLIYOR", konum: null },
-      "04D55E66": { palet_id: "P006", kayitli_agirlik: 180, durum: "BEKLIYOR", konum: null }
+    const PALLET_CATALOG = [
+      { id: "P001", uid: "04A27B1C", regWeight: 500 },
+      { id: "P002", uid: "19F83D2A", regWeight: 1000 },
+      { id: "P003", uid: "88C14E90", regWeight: 100 },
+      { id: "P004", uid: "04B11C22", regWeight: 920 },
+      { id: "P005", uid: "04C33D44", regWeight: 450 },
+      { id: "P006", uid: "04D55E66", regWeight: 180 },
+      { id: "P007", uid: "04E77F88", regWeight: 860 },
+      { id: "P008", uid: "04F99A11", regWeight: 620 },
+      { id: "P009", uid: "12A44B55", regWeight: 240 },
+      { id: "P010", uid: "12C66D77", regWeight: 980 },
+      { id: "P011", uid: "12E88F99", regWeight: 380 },
+      { id: "P012", uid: "34A12B34", regWeight: 140 },
+      { id: "P013", uid: "34C56D78", regWeight: 830 },
+      { id: "P014", uid: "34E90F12", regWeight: 540 },
+      { id: "P015", uid: "56A34B56", regWeight: 290 }
+    ];
+
+    const RACK_BLOCKS = [
+      { id: "A3",  x: 113, y: 312, w: 58, h: 58 },
+      { id: "A5",  x: 177, y: 312, w: 58, h: 58 },
+      { id: "A4",  x: 113, y: 382, w: 58, h: 58 },
+      { id: "A6",  x: 177, y: 382, w: 58, h: 58 },
+      { id: "A7",  x: 430, y: 312, w: 58, h: 58 },
+      { id: "A9",  x: 494, y: 312, w: 58, h: 58 },
+      { id: "A8",  x: 430, y: 382, w: 58, h: 58 },
+      { id: "A10", x: 494, y: 382, w: 58, h: 58 }
+    ];
+
+    const STOPS = {
+      A1:  { x: 252, y: 192, face: 0 },
+      A2:  { x: 412, y: 192, face: 0 },
+      A3:  { x: 95,  y: 342, face: 90 },
+      A4:  { x: 95,  y: 412, face: 90 },
+      A5:  { x: 252, y: 342, face: -90 },
+      A6:  { x: 252, y: 412, face: -90 },
+      A7:  { x: 412, y: 342, face: 90 },
+      A8:  { x: 412, y: 412, face: 90 },
+      A9:  { x: 570, y: 342, face: -90 },
+      A10: { x: 570, y: 412, face: -90 }
     };
 
-    // A1'e yakınlık öncelik sırası
-    const PRIORITY_ORDER = ["A5", "A7", "A6", "A8", "A3", "A9", "A4", "A10"];
-    const RACK_COLS = ["A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10"];
-    const FLOORS = ["Z3", "Z2", "Z1"];
-
-    // Kroki üzerindeki istasyon koordinatları
-    const COORDS = {
-      PARK: { x: 332, y: 290 },
-      A1:   { x: 252, y: 192 },
-      A2:   { x: 412, y: 192 },
-      A3:   { x: 95,  y: 342 },
-      A4:   { x: 95,  y: 412 },
-      A5:   { x: 252, y: 342 },
-      A6:   { x: 252, y: 412 },
-      A7:   { x: 412, y: 342 },
-      A8:   { x: 412, y: 412 },
-      A9:   { x: 570, y: 342 },
-      A10:  { x: 570, y: 412 }
-    };
-
-    let stockDB = JSON.parse(JSON.stringify(INITIAL_STOCK));
-    let slots = {}; // Örn: "A5-Z2": { palet_id: "P001", agirlik_g: 500 }
-    let selectedStation = "A5";
+    let placedPallets = new Set();
+    let slots = {};
+    let selectedRack = "A5";
+    let agvState = { x: 252, y: 192, angle: 0 };
+    let isBusy = false;
     let obstacleActive = false;
+    let autoFlow = false;
+    let autoTimer = null;
     let mqttConnected = false;
-    let agvBusy = false;
 
-    // 2. LOG FONKSİYONU
-    function addLog(tag, cssClass, msg) {
-      const box = document.getElementById("logBox");
-      const now = new Date().toLocaleTimeString("tr-TR");
-      const div = document.createElement("div");
-      div.className = "log-entry";
-      div.innerHTML = `<span class="log-time">[${now}]</span><span class="log-tag ${cssClass}">${tag}</span><span>${msg}</span>`;
-      box.prepend(div);
-    }
+    // 1. MQTT WEBSOCKET BAĞLANTISI (Mosquitto Port 9001)
+    const client = mqtt.connect("ws://127.0.0.1:9001");
 
-    // 3. SAĞDAKİ 3 KATLI DİKEY RAF KESİTİNİ ÇİZ
-    function renderCrossSection() {
-      document.getElementById("crossSectionStationTitle").textContent = `DURAK: ${selectedStation}`;
+    client.on("connect", () => {
+      mqttConnected = true;
+      const badge = document.getElementById("modeBadge");
+      badge.textContent = "MQTT BAĞLI • SQL & WMS AKTİF";
+      badge.classList.add("online");
 
-      // Seçili raf bloğunu krokide vurgula
-      RACK_COLS.forEach(st => {
-        const el = document.getElementById(`box-${st}`);
-        if (el) el.classList.toggle("selected-rack", st === selectedStation);
+      client.subscribe(["wms/karar", "wms/durum_yanit", "agv/rfid", "agv/safety", "agv/status"]);
+      addLog("[MQTT]", "l-sys", "Mosquitto (9001) bağlantısı kuruldu. SQLite durumu isteniyor...");
+      client.publish("wms/durum_iste", "{}");
+    });
+
+    client.on("close", () => {
+      mqttConnected = false;
+      const badge = document.getElementById("modeBadge");
+      badge.textContent = "MQTT BAĞLANTISI YOK";
+      badge.classList.remove("online");
+    });
+
+    client.on("message", (topic, payload) => {
+      let data;
+      try {
+        data = JSON.parse(payload.toString());
+      } catch (e) {
+        return;
+      }
+
+      // SQLite başlangıç/sıfırlama senkronizasyonu
+      if (topic === "wms/durum_yanit") {
+        slots = data.slots || {};
+        placedPallets = new Set(data.placed_ids || []);
+        renderAllRacks();
+        addLog("[SQL]", "l-sys", `depo.db senkronize edildi (${Object.keys(slots).length}/24 göz dolu).`);
+      }
+
+      // Python WMS'ten gelen karar (ONAYLANDI veya KARANTINA)
+      if (topic === "wms/karar") {
+        if (data.durum === "KARANTINA") {
+          addLog("[KARANTİNA]", "l-kar", `${data.palet_id} → A2 (${data.sebep})`);
+          runMission({
+            paletId: data.palet_id || "KARANTİNA",
+            quarantine: true,
+            weight: data.agirlik_g || 0
+          });
+        } else if (data.durum === "ONAYLANDI") {
+          placedPallets.add(data.palet_id);
+          addLog("[WMS ONAY]", "l-ok", `${data.palet_id} → ${data.konum} (Hız: %${Math.round((data.hiz_carpani || 1) * 100)})`);
+          runMission({
+            paletId: data.palet_id,
+            durak: data.hedef_durak,
+            kat: data.hedef_kat,
+            konum: data.konum,
+            speedMult: data.hiz_carpani || 1.0,
+            weight: data.agirlik_g || 0,
+            quarantine: false
+          });
+        }
+      }
+
+      // Gerçek ESP32 donanımından gelen RFID durak mesajı (simülasyon meşgul değilken)
+      if (topic === "agv/rfid" && data.durak && !isBusy) {
+        const stop = STOPS[data.durak.toUpperCase()];
+        if (stop) {
+          agvState.x = stop.x;
+          agvState.y = stop.y;
+          applyAgvTransform();
+          addLog("[ESP32 RFID]", "l-sys", `Fiziksel araç ${data.durak} durağını okudu.`);
+        }
+      }
+
+      // Gerçek HC-SR04 veya panelden gelen engel uyarısı
+      if (topic === "agv/safety" && typeof data.engel === "boolean") {
+        if (obstacleActive !== data.engel) {
+          obstacleActive = data.engel;
+          document.getElementById("obsBtn").textContent = obstacleActive ? "Engeli Kaldır" : "Engel Simüle Et";
+          document.getElementById("obstacleSign").setAttribute("visibility", obstacleActive ? "visible" : "hidden");
+          addLog(
+            obstacleActive ? "[ALARM]" : "[GÜVENLİK]",
+            obstacleActive ? "l-alm" : "l-ok",
+            obstacleActive ? "Engel algılandı → AGV durduruldu." : "Engel kalktı → AGV devam ediyor."
+          );
+        }
+      }
+    });
+
+    // 2. GÖRSEL ÇİZİM FONKSİYONLARI
+    function renderAllRacks() {
+      const container = document.getElementById("rackBoxes");
+      container.innerHTML = "";
+      const floors = ["Z1", "Z2", "Z3"];
+
+      RACK_BLOCKS.forEach(rb => {
+        const isSelected = rb.id === selectedRack;
+        const pad = 3, gap = 2;
+        const cellW = (rb.w - pad * 2 - gap * 2) / 3;
+        const cellH = rb.h - pad * 2;
+
+        const outer = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        outer.setAttribute("x", rb.x);
+        outer.setAttribute("y", rb.y);
+        outer.setAttribute("width", rb.w);
+        outer.setAttribute("height", rb.h);
+        outer.setAttribute("fill", isSelected ? "#ea580c" : "#ff8c42");
+        if (isSelected) {
+          outer.setAttribute("stroke", "#c2410c");
+          outer.setAttribute("stroke-width", "1.5");
+        }
+        outer.style.cursor = "pointer";
+        outer.onclick = () => selectRack(rb.id);
+        container.appendChild(outer);
+
+        floors.forEach((kat, i) => {
+          const key = `${rb.id}-${kat}`;
+          const item = slots[key];
+          const cx = rb.x + pad + i * (cellW + gap);
+          const cy = rb.y + pad;
+
+          const cell = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          cell.setAttribute("x", cx.toFixed(1));
+          cell.setAttribute("y", cy);
+          cell.setAttribute("width", cellW.toFixed(1));
+          cell.setAttribute("height", cellH);
+          cell.setAttribute("fill", item ? "#16a34a" : "#ffb884");
+          cell.style.cursor = "pointer";
+          cell.onclick = () => selectRack(rb.id);
+          container.appendChild(cell);
+
+          const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          txt.setAttribute("x", (cx + cellW / 2).toFixed(1));
+          txt.setAttribute("y", item ? cy + cellH / 2 - 3 : cy + cellH / 2 + 3.5);
+          txt.setAttribute("text-anchor", "middle");
+          txt.setAttribute("font-size", "8.5");
+          txt.setAttribute("font-weight", "700");
+          txt.setAttribute("fill", item ? "#ffffff" : "#6b3410");
+          txt.setAttribute("pointer-events", "none");
+          txt.textContent = kat;
+          container.appendChild(txt);
+
+          if (item) {
+            const pTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            pTxt.setAttribute("x", (cx + cellW / 2).toFixed(1));
+            pTxt.setAttribute("y", cy + cellH / 2 + 10);
+            pTxt.setAttribute("text-anchor", "middle");
+            pTxt.setAttribute("font-size", "6.5");
+            pTxt.setAttribute("font-weight", "800");
+            pTxt.setAttribute("fill", "#fef08a");
+            pTxt.setAttribute("pointer-events", "none");
+            pTxt.textContent = item.id;
+            container.appendChild(pTxt);
+          }
+        });
       });
 
-      const floorY = { Z3: 48, Z2: 178, Z1: 309 };
-      FLOORS.forEach(kat => {
-        const group = document.getElementById(`slotView-${kat}`);
-        const item = slots[`${selectedStation}-${kat}`];
+      document.getElementById("ovalStationText").textContent = `DURAK: ${selectedRack}`;
+      const yMap = { Z3: 48, Z2: 178, Z1: 309 };
+      ["Z3", "Z2", "Z1"].forEach(kat => {
+        const g = document.getElementById(`shelf-${kat}`);
+        const item = slots[`${selectedRack}-${kat}`];
         if (item) {
-          const badgeColor = kat === "Z1" ? "#ef4444" : (kat === "Z2" ? "#3b82f6" : "#22c55e");
-          group.innerHTML = `
-            <rect x="64" y="${floorY[kat]}" width="138" height="48" rx="6" fill="#1e293b" stroke="${badgeColor}" stroke-width="2.5" />
-            <text x="133" y="${floorY[kat] + 21}" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">${item.palet_id}</text>
-            <text x="133" y="${floorY[kat] + 38}" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="600">${item.agirlik_g} g • ${selectedStation}-${kat}</text>
+          const stroke = kat === "Z1" ? "#ef4444" : (kat === "Z2" ? "#3b82f6" : "#22c55e");
+          g.innerHTML = `
+            <rect x="74" y="${yMap[kat]}" width="118" height="48" rx="6" fill="#1e293b" stroke="${stroke}" stroke-width="2.5" />
+            <text x="133" y="${yMap[kat] + 21}" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">${item.id}</text>
+            <text x="133" y="${yMap[kat] + 38}" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="600">${item.weight} g • ${kat}</text>
           `;
         } else {
-          group.innerHTML = `
-            <rect x="64" y="${floorY[kat] + 8}" width="138" height="38" rx="6" fill="rgba(15,23,42,0.06)" stroke="#94a3b8" stroke-dasharray="4 4" />
-            <text x="133" y="${floorY[kat] + 31}" text-anchor="middle" fill="#64748b" font-size="11" font-weight="600">BOŞ GÖZ (${kat})</text>
+          g.innerHTML = `
+            <rect x="74" y="${yMap[kat] + 8}" width="118" height="38" rx="6" fill="rgba(15,23,42,0.06)" stroke="#94a3b8" stroke-dasharray="4 4" />
+            <text x="133" y="${yMap[kat] + 31}" text-anchor="middle" fill="#64748b" font-size="11" font-weight="600">BOŞ (${kat})</text>
           `;
         }
       });
+
+      document.getElementById("tOcc").textContent = `${Object.keys(slots).length} / 24 Dolu`;
     }
 
-    // 4. 24 GÖZLÜ STOK MATRİSİNİ ÇİZ
-    function renderMatrix() {
-      const tbody = document.getElementById("matrixBody");
-      tbody.innerHTML = "";
-      let filled = 0;
-
-      FLOORS.forEach(kat => {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `<th>${kat}</th>`;
-        RACK_COLS.forEach(raf => {
-          const key = `${raf}-${kat}`;
-          const item = slots[key];
-          if (item) filled++;
-          const td = document.createElement("td");
-          const isSel = raf === selectedStation ? "cell-selected" : "";
-          td.innerHTML = item
-            ? `<span class="cell-tag cell-full ${isSel}" onclick="selectStation('${raf}')" title="${item.palet_id} (${item.agirlik_g}g)">${item.palet_id}</span>`
-            : `<span class="cell-tag cell-empty ${isSel}" onclick="selectStation('${raf}')">—</span>`;
-          tr.appendChild(td);
-        });
-        tbody.appendChild(tr);
-      });
-
-      document.getElementById("occupancyCount").textContent = `${filled} / 24 Dolu`;
-      renderCrossSection();
+    function selectRack(st) {
+      selectedRack = st;
+      renderAllRacks();
     }
 
-    function selectStation(st) {
-      selectedStation = st;
-      renderMatrix();
+    function addLog(tag, cls, text) {
+      const box = document.getElementById("logBox");
+      const time = new Date().toLocaleTimeString("tr-TR");
+      const row = document.createElement("div");
+      row.className = "log-row";
+      row.innerHTML = `<span class="l-time">[${time}]</span><span class="${cls}">${tag}</span><span>${text}</span>`;
+      box.prepend(row);
     }
 
-    // 5. AGV HAREKET ANİMASYONU
-    function setAgvPos(x, y) {
-      document.getElementById("agvSprite").setAttribute("transform", `translate(${x}, ${y})`);
+    // 3. KİNEMATİK HAREKET MOTORU
+    function applyAgvTransform() {
+      document.getElementById("agvUnit").setAttribute(
+        "transform",
+        `translate(${agvState.x.toFixed(2)}, ${agvState.y.toFixed(2)}) rotate(${agvState.angle.toFixed(1)})`
+      );
     }
 
-    function showAgvCargo(label) {
-      const box = document.getElementById("agvCargoBox");
-      const txt = document.getElementById("agvCargoLabel");
+    function setForkCargo(label) {
+      const box = document.getElementById("agvPalletBox");
+      const txt = document.getElementById("agvPalletTxt");
       if (label) {
         box.setAttribute("visibility", "visible");
         txt.setAttribute("visibility", "visible");
@@ -517,281 +531,241 @@
       }
     }
 
-    function moveSegment(from, to, speedMult) {
+    function rotateAgvTo(targetAngle) {
       return new Promise(resolve => {
-        const dx = to.x - from.x;
-        const dy = to.y - from.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < 1) return resolve();
+        let diff = ((targetAngle - agvState.angle + 540) % 360) - 180;
+        if (Math.abs(diff) < 1) {
+          agvState.angle = targetAngle;
+          applyAgvTransform();
+          return resolve();
+        }
+        const startAngle = agvState.angle;
+        const duration = 220;
+        const startTime = performance.now();
 
-        let progress = 0;
-        const baseSpeed = 3.2 * speedMult;
-
-        function step() {
-          if (obstacleActive) {
-            document.getElementById("telState").textContent = "ENGEL DURUŞU!";
-            document.getElementById("telState").style.color = "#f87171";
-            requestAnimationFrame(step);
-            return;
-          }
-          progress += baseSpeed;
-          const t = Math.min(progress / dist, 1);
-          setAgvPos(from.x + dx * t, from.y + dy * t);
-          if (t < 1) {
-            requestAnimationFrame(step);
-          } else {
-            resolve();
-          }
+        function step(now) {
+          if (obstacleActive) { requestAnimationFrame(step); return; }
+          const t = Math.min((now - startTime) / duration, 1);
+          const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          agvState.angle = startAngle + diff * ease;
+          applyAgvTransform();
+          if (t < 1) requestAnimationFrame(step);
+          else { agvState.angle = targetAngle; applyAgvTransform(); resolve(); }
         }
         requestAnimationFrame(step);
       });
     }
 
-    async function runAgvMission(karar, agirlik_g) {
-      agvBusy = true;
-      const speedMult = karar.hiz_carpani || 1.0;
-      document.getElementById("telSpeed").textContent = `%${Math.round(speedMult * 100)}`;
+    async function moveSegment(targetX, targetY, speedMult) {
+      const dx = targetX - agvState.x;
+      const dy = targetY - agvState.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 1) return;
 
-      // 1. A1 Mal Kabul noktasına gel ve paleti al
-      document.getElementById("telState").textContent = "A1 PALET ALIYOR";
-      document.getElementById("telState").style.color = "#38bdf8";
-      await moveSegment(COORDS.PARK, COORDS.A1, 1.0);
-      showAgvCargo(karar.palet_id || "YÜK");
+      const moveAngle = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 90 : -90) : (dy > 0 ? 180 : 0);
+      await rotateAgvTo(moveAngle);
 
-      if (karar.durum === "KARANTINA") {
-        // A1 -> A2 Karantina hattı
-        document.getElementById("telState").textContent = "KARANTİNAYA GİDİYOR (A2)";
-        document.getElementById("telState").style.color = "#f87171";
-        await moveSegment(COORDS.A1, COORDS.A2, 1.0);
-        await new Promise(r => setTimeout(r, 600));
-        showAgvCargo(null);
+      return new Promise(resolve => {
+        const startX = agvState.x;
+        const startY = agvState.y;
+        const duration = dist / (0.24 * speedMult);
+        let elapsed = 0;
+        let lastTime = performance.now();
 
-        // A2 -> A1 -> Park
-        document.getElementById("telState").textContent = "A1 DÖNÜŞÜ";
-        await moveSegment(COORDS.A2, COORDS.A1, 1.0);
-        await moveSegment(COORDS.A1, COORDS.PARK, 1.0);
-      } else {
-        // A1 -> Hedef Dikey Hat Üstü -> Hedef Durak
-        const targetDurak = karar.hedef_durak;
-        const targetCoord = COORDS[targetDurak];
-        const topTurn = { x: targetCoord.x, y: 192 };
-
-        selectStation(targetDurak);
-        document.getElementById("telState").textContent = `HEDEF: ${karar.konum}`;
-        document.getElementById("telState").style.color = "#4ade80";
-
-        await moveSegment(COORDS.A1, topTurn, speedMult);
-        await moveSegment(topTurn, targetCoord, speedMult);
-
-        // Asansör yükleme beklemesi
-        document.getElementById("telState").textContent = `ASANSÖR: ${karar.hedef_kat}`;
-        await new Promise(r => setTimeout(r, 650));
-
-        slots[karar.konum] = { palet_id: karar.palet_id, agirlik_g: agirlik_g || 0 };
-        renderMatrix();
-        showAgvCargo(null);
-
-        // Geri dönüş: Durak -> Dikey Hat Üstü -> A1 -> Park
-        document.getElementById("telState").textContent = "A1'E DÖNÜYOR";
-        document.getElementById("telState").style.color = "#38bdf8";
-        await moveSegment(targetCoord, topTurn, 1.0);
-        await moveSegment(topTurn, COORDS.A1, 1.0);
-        await moveSegment(COORDS.A1, COORDS.PARK, 1.0);
-      }
-
-      document.getElementById("telState").textContent = "BEKLEMEDE (ORTA)";
-      document.getElementById("telState").style.color = "#38bdf8";
-      agvBusy = false;
-    }
-
-    // 6. DAHİLİ WMS KARAR MOTORU (wms_sunucu.py kurallarının tarayıcı karşılığı)
-    function localWmsProcess(rfid_uid, agirlik_g) {
-      const uid = (rfid_uid || "").trim().toUpperCase();
-      document.getElementById("telScale").textContent = `${agirlik_g}g | ${uid || "YOK"}`;
-
-      // Kural 1: RFID yok
-      if (!uid) {
-        const karar = { palet_id: "BİLİNMEYEN", durum: "KARANTINA", hedef_durak: "A2", sebep: "RFID etiketi okunamadı" };
-        addLog("[KARANTİNA]", "tag-karantina", `Bilinmeyen palet (${agirlik_g}g) -> A2 (${karar.sebep})`);
-        runAgvMission(karar, agirlik_g);
-        return;
-      }
-
-      // Kural 2: Kayıtsız RFID
-      const kayit = stockDB[uid];
-      if (!kayit) {
-        const karar = { palet_id: "KAYITSIZ", durum: "KARANTINA", hedef_durak: "A2", sebep: `RFID (${uid}) sistemde kayıtlı değil` };
-        addLog("[KARANTİNA]", "tag-karantina", `${uid} -> A2 (${karar.sebep})`);
-        runAgvMission(karar, agirlik_g);
-        return;
-      }
-
-      // Kural 3: Mükerrer okuma
-      if (kayit.durum === "RAFTA") {
-        addLog("[UYARI]", "tag-alarm", `${kayit.palet_id} (${uid}) zaten ${kayit.konum} konumunda rafta!`);
-        return;
-      }
-
-      // Kural 4: ±50g ağırlık toleransı
-      if (Math.abs(agirlik_g - kayit.kayitli_agirlik) > 50) {
-        kayit.durum = "KARANTINA";
-        const karar = {
-          palet_id: kayit.palet_id, durum: "KARANTINA", hedef_durak: "A2",
-          sebep: `Ağırlık uyuşmazlığı (Kayıt: ${kayit.kayitli_agirlik}g, Ölçülen: ${agirlik_g}g)`
-        };
-        addLog("[KARANTİNA]", "tag-karantina", `${kayit.palet_id} -> A2 (${karar.sebep})`);
-        runAgvMission(karar, agirlik_g);
-        return;
-      }
-
-      // Kural 5: Kat seçimi ve en yakın boş göz
-      const hedef_kat = agirlik_g >= 800 ? "Z1" : (agirlik_g <= 300 ? "Z3" : "Z2");
-      let hedef_durak = null;
-      for (const durak of PRIORITY_ORDER) {
-        if (!slots[`${durak}-${hedef_kat}`]) {
-          hedef_durak = durak;
-          break;
-        }
-      }
-
-      if (!hedef_durak) {
-        const karar = { palet_id: kayit.palet_id, durum: "KARANTINA", hedef_durak: "A2", sebep: `${hedef_kat} katı tamamen dolu` };
-        addLog("[KARANTİNA]", "tag-karantina", `${kayit.palet_id} -> A2 (${karar.sebep})`);
-        runAgvMission(karar, agirlik_g);
-        return;
-      }
-
-      const konum = `${hedef_durak}-${hedef_kat}`;
-      const hiz_carpani = hedef_kat === "Z3" ? 0.7 : (hedef_kat === "Z2" ? 0.9 : 1.0);
-      kayit.durum = "RAFTA";
-      kayit.konum = konum;
-
-      const karar = {
-        palet_id: kayit.palet_id,
-        rfid_uid: uid,
-        hedef_durak,
-        hedef_kat,
-        konum,
-        durum: "ONAYLANDI",
-        hiz_carpani
-      };
-
-      addLog("[ONAY]", "tag-onay", `${kayit.palet_id} (${agirlik_g}g) -> Hedef: ${konum} (Hız: %${Math.round(hiz_carpani * 100)})`);
-      runAgvMission(karar, agirlik_g);
-    }
-
-    // 7. MQTT WEBSOCKET BAĞLANTISI (ws://127.0.0.1:9001)
-    let client = null;
-    try {
-      client = mqtt.connect("ws://127.0.0.1:9001", { reconnectPeriod: 4000 });
-
-      client.on("connect", () => {
-        mqttConnected = true;
-        const badge = document.getElementById("connBadge");
-        badge.textContent = "MQTT Canlı Bağlı (9001)";
-        badge.classList.add("mqtt-ok");
-        client.subscribe(["wms/mal_kabul", "wms/karar", "agv/rfid", "agv/safety"]);
-        addLog("[MQTT]", "tag-mqtt", "Mosquitto WebSocket (ws://127.0.0.1:9001) bağlantısı kuruldu.");
-      });
-
-      client.on("close", () => {
-        if (mqttConnected) {
-          mqttConnected = false;
-          const badge = document.getElementById("connBadge");
-          badge.textContent = "Dahili Simülasyon Modu";
-          badge.classList.remove("mqtt-ok");
-        }
-      });
-
-      client.on("message", (topic, payload) => {
-        const raw = payload.toString();
-        addLog(`[${topic}]`, "tag-mqtt", raw);
-        try {
-          const data = JSON.parse(raw);
-          if (topic === "wms/karar") {
-            runAgvMission(data, Number(document.getElementById("weightInput").value) || 500);
-          } else if (topic === "agv/rfid" && data.durak && COORDS[data.durak]) {
-            setAgvPos(COORDS[data.durak].x, COORDS[data.durak].y);
-          } else if (topic === "agv/safety") {
-            setObstacleState(Boolean(data.engel));
+        function step(now) {
+          const dt = now - lastTime;
+          lastTime = now;
+          if (obstacleActive) {
+            document.getElementById("tState").textContent = "ENGEL DURUŞU!";
+            document.getElementById("tState").style.color = "#f87171";
+            requestAnimationFrame(step);
+            return;
           }
-        } catch (e) {}
+          elapsed += dt;
+          const t = Math.min(elapsed / duration, 1);
+          const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          agvState.x = startX + dx * ease;
+          agvState.y = startY + dy * ease;
+          applyAgvTransform();
+          if (t < 1) requestAnimationFrame(step);
+          else { agvState.x = targetX; agvState.y = targetY; applyAgvTransform(); resolve(); }
+        }
+        requestAnimationFrame(step);
       });
-    } catch (e) {}
-
-    // 8. BUTON AKSİYONLARI
-    function applyPreset() {
-      const [uid, weight] = document.getElementById("presetSelect").value.split(",");
-      document.getElementById("uidInput").value = uid;
-      document.getElementById("weightInput").value = weight;
     }
 
-    function triggerMalKabul() {
-      if (agvBusy) {
-        addLog("[BEKLEYİN]", "tag-alarm", "AGV aktif görevini tamamlayana kadar bekleyin.");
+    function animateForkReach(extend) {
+      return new Promise(resolve => {
+        const fg = document.getElementById("agvForkGroup");
+        const fromY = extend ? 0 : -11;
+        const toY = extend ? -11 : 0;
+        const duration = 240;
+        const start = performance.now();
+        function step(now) {
+          const t = Math.min((now - start) / duration, 1);
+          fg.setAttribute("transform", `translate(0, ${(fromY + (toY - fromY) * t).toFixed(1)})`);
+          if (t < 1) requestAnimationFrame(step);
+          else resolve();
+        }
+        requestAnimationFrame(step);
+      });
+    }
+
+    function animateVerticalElevator(kat, palletLabel) {
+      return new Promise(resolve => {
+        const lift = document.getElementById("elevatorLift");
+        const txt = document.getElementById("liftCargoText");
+        const targetY = kat === "Z3" ? 96 : (kat === "Z2" ? 226 : 357);
+        const startY = 357;
+        txt.textContent = palletLabel;
+        lift.setAttribute("visibility", "visible");
+        const duration = 520;
+        const start = performance.now();
+        function step(now) {
+          const t = Math.min((now - start) / duration, 1);
+          const ease = 1 - Math.pow(1 - t, 3);
+          lift.setAttribute("transform", `translate(0, ${(startY + (targetY - startY) * ease).toFixed(1)})`);
+          if (t < 1) requestAnimationFrame(step);
+          else setTimeout(() => { lift.setAttribute("visibility", "hidden"); resolve(); }, 220);
+        }
+        requestAnimationFrame(step);
+      });
+    }
+
+    async function runMission(plan) {
+      isBusy = true;
+      const speedMult = plan.speedMult || 1.0;
+      document.getElementById("tSpeed").textContent = `%${Math.round(speedMult * 100)}`;
+
+      setForkCargo(plan.paletId);
+      await new Promise(r => setTimeout(r, 250));
+
+      if (plan.quarantine) {
+        document.getElementById("tState").textContent = "KARANTİNAYA GİDİYOR (A2)";
+        document.getElementById("tState").style.color = "#f87171";
+        await moveSegment(STOPS.A2.x, STOPS.A2.y, 1.0);
+        await rotateAgvTo(0);
+        await animateForkReach(true);
+        setForkCargo(null);
+        await animateForkReach(false);
+        document.getElementById("tState").textContent = "A1 NOKTASINA DÖNÜYOR";
+        await moveSegment(STOPS.A1.x, STOPS.A1.y, 1.0);
+        await rotateAgvTo(0);
+      } else {
+        const target = STOPS[plan.durak];
+        selectRack(plan.durak);
+        document.getElementById("tState").textContent = `HEDEF: ${plan.konum}`;
+        document.getElementById("tState").style.color = "#4ade80";
+
+        await moveSegment(target.x, 192, speedMult);
+        await moveSegment(target.x, target.y, speedMult);
+        await rotateAgvTo(target.face);
+        document.getElementById("tState").textContent = `ASANSÖR: ${plan.kat}`;
+        await animateForkReach(true);
+        await animateVerticalElevator(plan.kat, `${plan.paletId} (${plan.weight}g)`);
+
+        slots[plan.konum] = { id: plan.paletId, weight: plan.weight };
+        renderAllRacks();
+        setForkCargo(null);
+        await animateForkReach(false);
+
+        document.getElementById("tState").textContent = "A1 NOKTASINA DÖNÜYOR";
+        document.getElementById("tState").style.color = "#38bdf8";
+        await moveSegment(target.x, 192, 1.0);
+        await moveSegment(STOPS.A1.x, STOPS.A1.y, 1.0);
+        await rotateAgvTo(0);
+      }
+
+      document.getElementById("tState").textContent = "A1 NOKTASINDA HAZIR";
+      document.getElementById("tState").style.color = "#38bdf8";
+      isBusy = false;
+
+      if (autoFlow) {
+        autoTimer = setTimeout(() => {
+          if (autoFlow && !isBusy) dispatchRandomPallet();
+        }, 750);
+      }
+    }
+
+    // 4. TARTI & RFID VERİSİNİ MQTT İLE PYTHON WMS'E GÖNDERME
+    function dispatchRandomPallet() {
+      if (!mqttConnected) {
+        addLog("[HATA]", "l-kar", "Mosquitto bağlantısı yok! wms_server.py ve Mosquitto servisini kontrol edin.");
         return;
       }
-      const rfid_uid = document.getElementById("uidInput").value.trim();
-      const agirlik_g = Number(document.getElementById("weightInput").value);
-
-      if (mqttConnected && client) {
-        client.publish("wms/mal_kabul", JSON.stringify({ rfid_uid: rfid_uid || null, agirlik_g }));
-      } else {
-        localWmsProcess(rfid_uid, agirlik_g);
+      if (isBusy) {
+        addLog("[BEKLEYİN]", "l-alm", "AGV aktif görevini tamamlayıp A1'e dönene kadar bekleyin.");
+        return;
       }
+
+      const available = PALLET_CATALOG.filter(p => !placedPallets.has(p.id));
+      const roll = Math.random();
+      let uid = null;
+      let measuredWeight = 0;
+
+      if (roll < 0.08) {
+        uid = null;
+        measuredWeight = [190, 480, 910][Math.floor(Math.random() * 3)];
+      } else if (roll < 0.16) {
+        uid = "99FF" + Math.floor(1000 + Math.random() * 8999);
+        measuredWeight = [220, 530, 890][Math.floor(Math.random() * 3)];
+      } else if (roll < 0.25 && available.length > 0) {
+        const item = available[Math.floor(Math.random() * available.length)];
+        uid = item.uid;
+        measuredWeight = item.regWeight + (Math.random() < 0.5 ? 180 : -160);
+      } else if (available.length > 0) {
+        const item = available[Math.floor(Math.random() * available.length)];
+        uid = item.uid;
+        const jitter = Math.floor(Math.random() * 21) - 10;
+        measuredWeight = Math.max(80, item.regWeight + jitter);
+      } else {
+        uid = "99FF9999";
+        measuredWeight = 500;
+      }
+
+      document.getElementById("tScale").textContent = `${measuredWeight}g | ${uid || "ETİKET YOK"}`;
+      addLog("[TARTI→WMS]", "l-sys", `wms/mal_kabul yayınlandı: RFID=${uid || "YOK"}, Ağırlık=${measuredWeight}g`);
+      client.publish("wms/mal_kabul", JSON.stringify({ rfid_uid: uid, agirlik_g: measuredWeight }));
     }
 
-    function setObstacleState(active) {
-      obstacleActive = active;
-      const btn = document.getElementById("obsBtn");
-      const marker = document.getElementById("obstacleMarker");
-      const safetyEl = document.getElementById("telSafety");
-
-      if (obstacleActive) {
-        btn.textContent = "Engeli Kaldır";
-        marker.setAttribute("visibility", "visible");
-        safetyEl.textContent = "ENGEL ALGILANDI!";
-        safetyEl.style.color = "#f87171";
-        addLog("[ALARM]", "tag-alarm", "Ultrasonik sensör engel algıladı -> AGV acil duruşa geçti.");
-      } else {
-        btn.textContent = "Engel Simüle Et";
-        marker.setAttribute("visibility", "hidden");
-        safetyEl.textContent = "YOL AÇIK";
-        safetyEl.style.color = "#4ade80";
-        addLog("[GÜVENLİK]", "tag-onay", "Engel kaldırıldı -> AGV görevine devam ediyor.");
-      }
+    function toggleAutoFlow() {
+      autoFlow = !autoFlow;
+      const btn = document.getElementById("autoBtn");
+      btn.textContent = autoFlow ? "Otomatik Akış: AÇIK" : "Otomatik Akış: KAPALI";
+      btn.classList.toggle("active", autoFlow);
+      if (autoFlow && !isBusy) dispatchRandomPallet();
+      else if (!autoFlow && autoTimer) clearTimeout(autoTimer);
     }
 
     function toggleObstacle() {
-      const next = !obstacleActive;
-      if (mqttConnected && client) {
-        client.publish("agv/safety", JSON.stringify({ engel: next }));
-      }
-      setObstacleState(next);
+      const nextState = !obstacleActive;
+      client.publish("agv/safety", JSON.stringify({ engel: nextState }));
     }
 
-    function toggleRefImage() {
-      document.getElementById("refImg").classList.toggle("visible");
-    }
+    function resetWarehouse() {
+      autoFlow = false;
+      if (autoTimer) clearTimeout(autoTimer);
+      document.getElementById("autoBtn").textContent = "Otomatik Akış: KAPALI";
+      document.getElementById("autoBtn").classList.remove("active");
 
-    function resetSystem() {
-      stockDB = JSON.parse(JSON.stringify(INITIAL_STOCK));
-      slots = {};
-      obstacleActive = false;
-      agvBusy = false;
-      setObstacleState(false);
-      setAgvPos(COORDS.PARK.x, COORDS.PARK.y);
-      showAgvCargo(null);
-      document.getElementById("telScale").textContent = "—";
-      document.getElementById("telSpeed").textContent = "%100";
+      isBusy = false;
+      agvState = { x: STOPS.A1.x, y: STOPS.A1.y, angle: 0 };
+      applyAgvTransform();
+      setForkCargo(null);
+
+      document.getElementById("tState").textContent = "A1 NOKTASINDA HAZIR";
+      document.getElementById("tState").style.color = "#38bdf8";
+      document.getElementById("tScale").textContent = "—";
+      document.getElementById("tSpeed").textContent = "%100";
       document.getElementById("logBox").innerHTML = "";
-      renderMatrix();
-      addLog("[SİSTEM]", "tag-mqtt", "Depo stok matrisi ve AGV konumu başlangıç durumuna sıfırlandı.");
+
+      if (mqttConnected) {
+        client.publish("agv/safety", JSON.stringify({ engel: false }));
+        client.publish("wms/sifirla", "{}");
+      }
     }
 
-    // Başlangıç Çizimi
-    renderMatrix();
-    addLog("[SİSTEM]", "tag-mqtt", "Dijital ikiz hazır. Tartı & RFID senaryosu seçerek başlatabilirsiniz.");
+    renderAllRacks();
   </script>
 </body>
 </html>
